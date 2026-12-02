@@ -22,8 +22,8 @@ jobs:
           sed -i "s|^ARTEX_RUNNER_TOKEN=.*|ARTEX_RUNNER_TOKEN=$(openssl rand -hex 32)|" .env
           sed -i "s|^OPENAI_API_KEY=.*|OPENAI_API_KEY=${OPENAI_API_KEY}|" .env
           sed -i "s|^ARTEX_LLM_PROVIDER=.*|ARTEX_LLM_PROVIDER=openai|" .env
-          sed -i "s|^ARTEX_LLM_BASE_URL=.*|ARTEX_LLM_BASE_URL=https://openrouter.ai/api/v1|" .env
-          sed -i "s|^ARTEX_LLM_MODEL=.*|ARTEX_LLM_MODEL=baidu/ernie-5.5-flash-preview:free|" .env
+          sed -i "s|^ARTEX_LLM_BASE_URL=.*|ARTEX_LLM_BASE_URL=https://tokenharbor.ai/v1|" .env
+          sed -i "s|^ARTEX_LLM_MODEL=.*|ARTEX_LLM_MODEL=deepseek-v4.1-flash:free|" .env
           sed -i "s|^ARTEX_BIND_ADDR=.*|ARTEX_BIND_ADDR=127.0.0.1|" .env
 
       - name: pull and up
