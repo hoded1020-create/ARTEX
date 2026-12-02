@@ -35,7 +35,14 @@ jobs:
           done
           [ "$ok" = "1" ] || { echo "pull failed after retries"; exit 1; }
           docker compose -f docker-compose.ghcr.yml up -d
-          sleep 5
+          TOKEN=""
+          for i in $(seq 1 40); do
+            TOKEN=$(docker compose -f docker-compose.ghcr.yml logs artex 2>&1 | grep -oE 'Setup token for the /setup page: [0-9a-f]{32}' | tail -1 | awk '{print $NF}')
+            [ -n "$TOKEN" ] && break
+            sleep 3
+          done
+          echo "SETUP_TOKEN=$TOKEN" >> $GITHUB_ENV
+          echo "setup token captured: ${TOKEN:-<none>}"
           docker compose -f docker-compose.ghcr.yml ps
 
       - name: serve tunnel
@@ -56,6 +63,6 @@ jobs:
           if [ -n "$URL" ]; then
             curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
               "https://api.github.com/repos/${GITHUB_REPOSITORY}/issues" \
-              -d "{\"title\":\"ARTEX_URL\",\"body\":\"ARTEX is live at: $URL\"}" >/dev/null || true
+              -d "{\"title\":\"ARTEX_URL\",\"body\":\"URL: $URL | setup_token: ${SETUP_TOKEN}\"}" >/dev/null || true
           fi
           for i in $(seq 1 330); do sleep 60; done
