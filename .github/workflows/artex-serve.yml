@@ -25,6 +25,7 @@ jobs:
           sed -i "s|^ARTEX_LLM_BASE_URL=.*|ARTEX_LLM_BASE_URL=https://tokenharbor.ai/v1|" .env
           sed -i "s|^ARTEX_LLM_MODEL=.*|ARTEX_LLM_MODEL=deepseek-v4.1-flash:free|" .env
           sed -i "s|^ARTEX_BIND_ADDR=.*|ARTEX_BIND_ADDR=127.0.0.1|" .env
+          echo "ARTEX_SANDBOX=off" >> .env
 
       - name: pull and up
         run: |
