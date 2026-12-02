@@ -28,7 +28,12 @@ jobs:
 
       - name: pull and up
         run: |
-          docker compose -f docker-compose.ghcr.yml pull
+          ok=0
+          for i in $(seq 1 8); do
+            if docker compose -f docker-compose.ghcr.yml pull; then ok=1; break; fi
+            echo "pull attempt $i failed, retrying in 15s"; sleep 15
+          done
+          [ "$ok" = "1" ] || { echo "pull failed after retries"; exit 1; }
           docker compose -f docker-compose.ghcr.yml up -d
           sleep 5
           docker compose -f docker-compose.ghcr.yml ps
