@@ -30,10 +30,14 @@ jobs:
         run: |
           ok=0
           for i in $(seq 1 8); do
-            if docker compose -f docker-compose.ghcr.yml pull; then ok=1; break; fi
+            if docker compose -f docker-compose.ghcr.yml --profile build-only pull; then ok=1; break; fi
             echo "pull attempt $i failed, retrying in 15s"; sleep 15
           done
           [ "$ok" = "1" ] || { echo "pull failed after retries"; exit 1; }
+          echo "verifying sandbox images are present"
+          docker pull ghcr.io/baarai/artex-worker:0.7.1 || true
+          docker pull ghcr.io/baarai/artex-egress-proxy:0.7.1 || true
+          docker images --format '{{.Repository}}:{{.Tag}}' | grep -E 'artex-(worker|egress-proxy)' || echo "WARNING: sandbox images missing"
           docker compose -f docker-compose.ghcr.yml up -d
           TOKEN=""
           for i in $(seq 1 40); do
