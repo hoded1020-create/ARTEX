@@ -53,7 +53,7 @@ jobs:
           echo "disabling pause_task so the orchestrator cannot cancel worker runs"
           docker exec "$CID" psql -U artex -d artex -v ON_ERROR_STOP=1 \
             -c "UPDATE tools SET enabled=false, agents = agents - 'auto' WHERE key='pause_task';" || echo "update failed"
-          PAUSE_STATUS=$(docker exec "$CID" psql -U artex -d artex -tAc "SELECT coalesce(bool_or(enabled)::text,'?')||'|'||coalesce(agents::text,'?') FROM tools WHERE key='pause_task';" 2>&1 | tr -d '\n' || true)
+          PAUSE_STATUS=$(docker exec "$CID" psql -U artex -d artex -tAc "SELECT enabled::text||'|'||agents::text FROM tools WHERE key='pause_task';" 2>&1 | tr -d '\n' || true)
           echo "pause_task state after update: [$PAUSE_STATUS]"
           echo "PAUSE_STATUS=$PAUSE_STATUS" >> $GITHUB_ENV
           docker compose -f docker-compose.ghcr.yml ps
