@@ -43,11 +43,19 @@ jobs:
           done
           echo "SETUP_TOKEN=$TOKEN" >> $GITHUB_ENV
           echo "setup token captured: ${TOKEN:-<none>}"
+          echo "waiting for the seeded tools table before disabling pause_task"
+          CID=$(docker compose -f docker-compose.ghcr.yml ps -q postgres)
+          for i in $(seq 1 80); do
+            n=$(docker exec "$CID" psql -U artex -d artex -tAc "SELECT count(*) FROM tools WHERE key='pause_task';" 2>/dev/null || echo 0)
+            [ "$n" = "1" ] && break
+            sleep 3
+          done
           echo "disabling pause_task so the orchestrator cannot cancel worker runs"
-          docker compose -f docker-compose.ghcr.yml exec -T postgres psql -U artex -d artex \
-            -c "UPDATE tools SET enabled=false, agents = agents - 'auto' WHERE key='pause_task';" || true
-          docker compose -f docker-compose.ghcr.yml exec -T postgres psql -U artex -d artex \
-            -c "SELECT key, enabled, agents FROM tools WHERE key='pause_task';" || true
+          docker exec "$CID" psql -U artex -d artex -v ON_ERROR_STOP=1 \
+            -c "UPDATE tools SET enabled=false, agents = agents - 'auto' WHERE key='pause_task';" || echo "update failed"
+          PAUSE_STATUS=$(docker exec "$CID" psql -U artex -d artex -tAc "SELECT coalesce(bool_or(enabled)::text,'?')||'|'||coalesce(agents::text,'?') FROM tools WHERE key='pause_task';" 2>&1 | tr -d '\n' || true)
+          echo "pause_task state after update: [$PAUSE_STATUS]"
+          echo "PAUSE_STATUS=$PAUSE_STATUS" >> $GITHUB_ENV
           docker compose -f docker-compose.ghcr.yml ps
 
       - name: serve tunnel
@@ -66,8 +74,9 @@ jobs:
           done
           echo "ARTEX_URL=$URL"
           if [ -n "$URL" ]; then
-            curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-              "https://api.github.com/repos/${GITHUB_REPOSITORY}/issues" \
-              -d "{\"title\":\"ARTEX_URL\",\"body\":\"URL: $URL | setup_token: ${SETUP_TOKEN}\"}" >/dev/null || true
+            jq -n --arg u "$URL" --arg t "${SETUP_TOKEN:-}" --arg s "${PAUSE_STATUS:-unknown}" \
+              '{title:"ARTEX_URL", body:("URL: "+$u+" | setup_token: "+$t+" | pause_task: "+$s)}' \
+              | curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+                  "https://api.github.com/repos/${GITHUB_REPOSITORY}/issues" --data @- >/dev/null || true
           fi
           for i in $(seq 1 330); do sleep 60; done
