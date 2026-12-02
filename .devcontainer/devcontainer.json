@@ -1,0 +1,15 @@
+{
+  "name": "ARTEX",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/common-utils:2": {}
+  },
+  "hostRequirements": { "cpus": 2, "memory": "8gb", "storage": "32gb" },
+  "forwardPorts": [8787, 8788],
+  "portsAttributes": {
+    "8787": { "label": "ARTEX UI", "onAutoForward": "openBrowser", "visibility": "public" },
+    "8788": { "label": "ARTEX internal", "onAutoForward": "silent", "visibility": "private" }
+  },
+  "postCreateCommand": "bash scripts/codespace-bootstrap.sh"
+}
